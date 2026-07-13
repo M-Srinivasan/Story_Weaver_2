@@ -137,6 +137,17 @@
               <span class="card-num">01</span>
             </div>
           </div>
+          <label class="field-label" for="book_title">Book Title</label>
+          <input
+            type="text"
+            id="book_title"
+            name="book_title"
+            class="field-textarea"
+            style="height: auto; padding: 12px 16px; margin-bottom: 24px;"
+            placeholder="e.g. The Other Side"
+            required
+          />
+
           <label class="field-label" for="story_description">Describe your story world</label>
           <textarea
             id="story_description"
@@ -345,6 +356,7 @@
         <h3 class="done-heading">Your story is complete.</h3>
         <p class="done-sub" id="done-sub"></p>
         <div class="done-actions">
+          <button class="btn btn-filled" id="read-all-btn">Read Full Book</button>
           <button class="btn btn-filled" id="download-all-btn">Download Full Story</button>
           <button class="btn btn-outline" onclick="location.reload()">Write Another Story</button>
         </div>
@@ -354,17 +366,19 @@
   </section>
 
   <!-- ═══════════════════════════════════════════════
-       CHAPTER READER MODAL
+       CHAPTER READER MODAL (FLIPBOOK)
   ═══════════════════════════════════════════════ -->
   <div class="modal-overlay hidden" id="chapter-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-inner">
+    <div class="modal-inner book-modal-inner">
       <button class="modal-close" id="modal-close" aria-label="Close chapter">
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
         </svg>
       </button>
-      <div class="modal-content" id="modal-content">
-        <!-- Chapter content injected by JS -->
+      <div class="modal-content book-content" id="modal-content">
+        <div class="flip-book" id="flip-book">
+            <!-- Pages injected by JS -->
+        </div>
       </div>
     </div>
   </div>
@@ -382,6 +396,7 @@
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
   <script src="/static/script.js"></script>
 </body>
 </html>

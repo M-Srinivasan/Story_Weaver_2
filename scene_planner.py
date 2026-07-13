@@ -10,7 +10,7 @@ import litellm
 litellm.drop_params = True
 
 llm = LLM(
-    model="groq/llama-3.1-8b-instant", api_key=os.environ.get("GROQ_API_KEY", "")
+    model="ollama/qwen3:14b", base_url="http://192.168.1.16:11434"
 )
 
 # ---- 2. Define the agent ----

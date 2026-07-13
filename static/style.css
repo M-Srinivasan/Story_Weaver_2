@@ -836,7 +836,7 @@ a { color: inherit; text-decoration: none; }
     radial-gradient(ellipse 70% 50% at 50% 80%, rgba(40, 28, 10, 0.55) 0%, transparent 70%),
     radial-gradient(ellipse 40% 30% at 20% 90%, rgba(20, 40, 35, 0.35) 0%, transparent 60%);
 }
-.chapters-section .section-wrap { position: relative; z-index: 1; }
+.chapters-section .section-wrap { position: relative; z-index: 1; max-width: 1280px; }
 
 /* Outline panel */
 .outline-panel {
@@ -900,9 +900,21 @@ a { color: inherit; text-decoration: none; }
 
 /* Chapter cards */
 .chapter-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+@media (max-width: 1100px) {
+  .chapter-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .chapter-cards {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Glassmorphism chapter card */
@@ -1042,43 +1054,65 @@ a { color: inherit; text-decoration: none; }
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(5, 4, 3, 0.92);
-  backdrop-filter: blur(12px);
+  background: rgba(3, 2, 1, 0.97);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   z-index: 1000;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 40px 28px;
-  overflow-y: auto;
-  animation: fade-in 0.2s ease;
+  padding: 0;
+  overflow: hidden;
+  animation: fade-in 0.25s ease;
 }
-.modal-inner {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-xl);
-  width: 100%;
-  max-width: 720px;
+/* The book modal overrides .modal-inner */
+.book-modal-inner {
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  border-radius: 0;
+  border: none;
+  background: #0d0a07;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   position: relative;
-  animation: modal-enter 0.3s var(--ease);
+  box-shadow: none;
+  padding: 0;
+  animation: none;
 }
 .modal-close {
-  position: absolute;
-  top: 18px; right: 18px;
+  position: fixed;
+  top: 20px; right: 24px;
   background: rgba(255,255,255,0.06);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255,255,255,0.15);
   border-radius: 50%;
-  width: 36px; height: 36px;
+  width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
-  color: var(--text-muted);
+  color: rgba(255,255,255,0.6);
   transition: all var(--ease);
-  z-index: 1;
+  z-index: 1100;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
 }
-.modal-close svg { width: 14px; height: 14px; }
-.modal-close:hover { background: rgba(255,255,255,0.12); color: var(--text); }
+.modal-close svg { width: 16px; height: 16px; }
+.modal-close:hover {
+  background: rgba(255,255,255,0.14);
+  color: #fff;
+  border-color: rgba(255,255,255,0.35);
+  transform: scale(1.08);
+}
 .modal-close:focus-visible { box-shadow: 0 0 0 3px var(--gold); }
 
-.modal-content {
-  padding: 52px 52px 48px;
+.book-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: visible;
 }
 .modal-eyebrow {
   font-size: 11px;
@@ -1202,4 +1236,223 @@ a { color: inherit; text-decoration: none; }
   .stat-divider { display: none; }
   .stat-block { flex: 1 1 calc(50% - 12px); }
   .footer-inner { flex-direction: column; align-items: flex-start; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   FLIPBOOK STYLES
+═══════════════════════════════════════════════════════ */
+#flip-book {
+  /* Sized and positioned by JS / StPageFlip itself */
+  box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.05);
+}
+
+/* ---- Individual page shell ---- */
+.book-page {
+  background: #fdfbf4;
+  color: #1a1714;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  /* Subtle aged-paper texture */
+  background-image:
+    radial-gradient(ellipse at 10% 10%, rgba(212,162,78,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 90% 90%, rgba(139,90,43,0.04) 0%, transparent 60%);
+}
+
+/* ---- Cover page (front + chapter title pages) ---- */
+.book-page-cover {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 48px 40px;
+  background: linear-gradient(145deg, #1a1208 0%, #0d0a05 50%, #1e1510 100%);
+  border: none;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Decorative corner ornaments */
+.book-page-cover::before,
+.book-page-cover::after {
+  content: '';
+  position: absolute;
+  width: 80px; height: 80px;
+  border-color: rgba(212,162,78,0.35);
+  border-style: solid;
+  pointer-events: none;
+}
+.book-page-cover::before {
+  top: 18px; left: 18px;
+  border-width: 2px 0 0 2px;
+}
+.book-page-cover::after {
+  bottom: 18px; right: 18px;
+  border-width: 0 2px 2px 0;
+}
+
+.book-page-cover h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 3.5vw, 2.8rem);
+  font-weight: 700;
+  color: #d4a24e;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  text-shadow: 0 2px 20px rgba(212,162,78,0.4);
+  line-height: 1.2;
+}
+.book-page-cover h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1rem, 2.2vw, 1.5rem);
+  font-weight: 400;
+  color: rgba(255,255,255,0.75);
+  font-style: italic;
+  letter-spacing: 0.02em;
+  margin-top: 8px;
+  line-height: 1.4;
+}
+.book-page-cover p {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(212,162,78,0.5);
+  margin-top: 24px;
+}
+
+/* Gold divider line inside cover */
+.book-page-cover .cover-divider {
+  width: 60px; height: 1px;
+  background: linear-gradient(90deg, transparent, #d4a24e, transparent);
+  margin: 20px auto;
+}
+
+/* ---- Story text pages ---- */
+.book-page-text {
+  padding: 52px 44px 60px;
+  font-family: var(--font-serif);
+  font-size: clamp(0.92rem, 1.3vw, 1.08rem);
+  line-height: 1.85;
+  color: #2a2420;
+  text-align: justify;
+  hyphens: auto;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  box-sizing: border-box;
+}
+
+.book-page-text p {
+  margin-bottom: 1.1em;
+}
+
+/* Drop-cap on first paragraph of every text page */
+.book-page-text p:first-child::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-size: 4em;
+  font-weight: 700;
+  color: #c28d33;
+  line-height: 0.75;
+  margin-right: 8px;
+  margin-top: 6px;
+}
+
+/* ---- Full-page image ---- */
+.book-page-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ---- Page number / chapter label ---- */
+.book-page-number {
+  position: absolute;
+  bottom: 16px;
+  left: 0; right: 0;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(100, 80, 50, 0.5);
+}
+
+/* Left-page page-number aligns right, right-page aligns left (feel of a real book) */
+.book-page:nth-child(even) .book-page-number {
+  text-align: right;
+  padding-right: 32px;
+}
+.book-page:nth-child(odd) .book-page-number {
+  text-align: left;
+  padding-left: 32px;
+}
+
+/* ---- "The End" / Back-cover page ---- */
+.book-end-cover {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background: linear-gradient(145deg, #1a1208 0%, #0d0a05 50%, #1e1510 100%);
+  color: #d4a24e;
+  text-align: center;
+  padding: 48px;
+  position: relative;
+  overflow: hidden;
+}
+.book-end-cover::before,
+.book-end-cover::after {
+  content: '';
+  position: absolute;
+  width: 80px; height: 80px;
+  border-color: rgba(212,162,78,0.35);
+  border-style: solid;
+  pointer-events: none;
+}
+.book-end-cover::before { top: 18px; left: 18px; border-width: 2px 0 0 2px; }
+.book-end-cover::after  { bottom: 18px; right: 18px; border-width: 0 2px 2px 0; }
+
+.book-end-cover h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 20px rgba(212,162,78,0.4);
+}
+.book-end-cover .end-divider {
+  width: 60px; height: 1px;
+  background: linear-gradient(90deg, transparent, #d4a24e, transparent);
+}
+.book-end-cover .read-again-btn {
+  margin-top: 8px;
+  padding: 14px 32px;
+  background: linear-gradient(135deg, #c28d33, #e8b84b);
+  border: none;
+  border-radius: 40px;
+  color: #1a1208;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(212,162,78,0.35);
+  transition: all 0.2s ease;
+}
+.book-end-cover .read-again-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(212,162,78,0.5);
 }

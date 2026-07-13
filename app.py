@@ -20,7 +20,7 @@ except Exception:
 import queue
 import threading
 import webbrowser
-from flask import Flask, render_template, request, jsonify, Response, stream_with_context
+from flask import Flask, render_template, request, jsonify, Response, stream_with_context, send_file
 
 import litellm
 import time
@@ -76,6 +76,8 @@ from context_composer import compose_context
 from writing_agent import write_chapter
 from story_validator import validate_chapter
 from story_bible_updater import get_story_bible_updates, apply_updates
+from image_generator import generate_chapter_images, generate_cover_image
+from pdf_generator import generate_story_pdf
 app = Flask(__name__)
 # ── global state shared between the generation thread and SSE stream ─────────
 _event_queue: queue.Queue = queue.Queue()
@@ -89,10 +91,11 @@ def _emit(event_type: str, data):
 def _log(msg: str):
     """Push a plain log message."""
     _emit("log", msg)
-def _chapter_ready(number: int, title: str, text: str):
+def _chapter_ready(number: int, title: str, text: str, images: list = None):
     """Push a finished chapter."""
-    _chapters_done.append({"number": number, "title": title, "text": text})
-    _emit("chapter", {"number": number, "title": title, "text": text})
+    chapter_data = {"number": number, "title": title, "text": text, "images": images or []}
+    _chapters_done.append(chapter_data)
+    _emit("chapter", chapter_data)
 # ── story generation (runs in a thread) ──────────────────────────────────────
 def run_generation(form_data: dict):
     global _generation_running, _story_outline, _chapters_done
@@ -101,6 +104,7 @@ def run_generation(form_data: dict):
     _generation_running = True
     try:
         user_description   = form_data["user_description"]
+        book_title         = form_data.get("book_title", "Untitled Novel")
         number_of_chapters = int(form_data["number_of_chapters"])
         number_of_main     = int(form_data["number_of_main"])
         number_of_side     = int(form_data["number_of_side"])
@@ -157,6 +161,18 @@ def run_generation(form_data: dict):
                 for c in _story_outline
             ]
         })
+
+        # ── step 1.5: generate cover image ────────────────────────────────────
+        _log("🎨  Generating Book Cover...")
+        _emit("stage", "Generating cover artwork")
+        cover_url = generate_cover_image(user_description, book_title)
+        if cover_url:
+            _emit("cover_ready", {"title": book_title, "image": cover_url})
+            _log(f"✅ Book Cover generated: {cover_url}")
+        else:
+            _emit("cover_ready", {"title": book_title, "image": ""})
+            _log("⚠️ Could not generate cover image.")
+
         # ── step 2: world ──────────────────────────────────────────────────────
         _log("🌍  World Builder is designing your world…")
         _emit("stage", "Building the world")
@@ -189,15 +205,15 @@ def run_generation(form_data: dict):
         story_bible["characters"]["main"]    = character_data.get("main", [])
         story_bible["characters"]["side"]    = character_data.get("side", [])
         story_bible["characters"]["passing"] = character_data.get("passing", [])
-        main_names = [c.get("name") for c in story_bible["characters"]["main"]]
+        main_names = [c.get("name") if isinstance(c, dict) else str(c) for c in story_bible["characters"]["main"]]
         _log(f"✅ Characters created — main cast: {', '.join(main_names)}")
         # shared lists
         all_character_names = (
-            [c.get("name") for c in story_bible["characters"]["main"]]
-            + [c.get("name") for c in story_bible["characters"]["side"]]
-            + [c.get("name") for c in story_bible["characters"]["passing"]]
+            [c.get("name") if isinstance(c, dict) else str(c) for c in story_bible["characters"]["main"]]
+            + [c.get("name") if isinstance(c, dict) else str(c) for c in story_bible["characters"]["side"]]
+            + [c.get("name") if isinstance(c, dict) else str(c) for c in story_bible["characters"]["passing"]]
         )
-        all_region_names = [r.get("name") for r in story_bible["world"]["regions"]]
+        all_region_names = [r.get("name") if isinstance(r, dict) else str(r) for r in story_bible["world"]["regions"]]
         os.makedirs("data", exist_ok=True)
         chapters = story_bible["story_structure"]["chapters"]
         total    = len(chapters)
@@ -265,8 +281,12 @@ def run_generation(form_data: dict):
             if chapter_text:
                 words = chapter_text.split()
                 previous_chapter_ending = " ".join(words[-400:]) if len(words) > 400 else chapter_text
+            
+            _emit("stage", f"Generating illustrations for Chapter {chapter_num}")
+            images = generate_chapter_images(chapter_text, chapter_num, num_scenes=2)
+            
             # push chapter to UI
-            _chapter_ready(chapter_num, chapter_title, chapter_text)
+            _chapter_ready(chapter_num, chapter_title, chapter_text, images=images)
             _log(f"   💾 Chapter {chapter_num} saved.")
             # update story bible
             _log(f"   📚 Updating Story Bible…")
@@ -328,6 +348,23 @@ def get_chapters():
 @app.route("/status")
 def status():
     return jsonify({"running": _generation_running})
+
+@app.route("/download_pdf", methods=["POST"])
+def download_pdf():
+    data = request.get_json(force=True)
+    title = data.get("title", "StoryWeaver Novel")
+    cover_image = data.get("coverImage", "")
+    chapters = data.get("chapters", [])
+    
+    os.makedirs("temp", exist_ok=True)
+    pdf_path = os.path.join("temp", f"{title.replace(' ', '_')}.pdf")
+    
+    try:
+        generate_story_pdf(title, cover_image, chapters, pdf_path)
+        return send_file(pdf_path, as_attachment=True, download_name=f"{title}.pdf")
+    except Exception as e:
+        _log(f"PDF generation failed: {e}")
+        return jsonify({"error": "PDF generation failed"}), 500
 def start_server():
     port = int(os.environ.get("PORT", 5000))
     host = "0.0.0.0" if "PORT" in os.environ else "127.0.0.1"
