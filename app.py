@@ -357,11 +357,13 @@ def download_pdf():
     chapters = data.get("chapters", [])
     
     os.makedirs("temp", exist_ok=True)
-    pdf_path = os.path.join("temp", f"{title.replace(' ', '_')}.pdf")
+    import re
+    safe_title = re.sub(r'[<>:"/\\|?*]', '', title).replace(' ', '_')
+    pdf_path = os.path.join("temp", f"{safe_title}.pdf")
     
     try:
         generate_story_pdf(title, cover_image, chapters, pdf_path)
-        return send_file(pdf_path, as_attachment=True, download_name=f"{title}.pdf")
+        return send_file(pdf_path, as_attachment=True, download_name=f"{safe_title}.pdf")
     except Exception as e:
         _log(f"PDF generation failed: {e}")
         return jsonify({"error": "PDF generation failed"}), 500
